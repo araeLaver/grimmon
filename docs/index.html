@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>그리몬 (GrimMon) — 내 그림이 살아 움직이는 AI 캐릭터 & 배틀</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      background: #FFFBF2;
+      color: #1F2333;
+      line-height: 1.6;
+    }
+    .wrap { max-width: 840px; margin: 0 auto; padding: 40px 20px 64px; }
+    .hero {
+      background: linear-gradient(135deg, #2E2382, #5B4BFF);
+      color: #fff;
+      border-radius: 30px;
+      padding: 36px 28px;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .hero h1 { font-size: 32px; margin: 0 0 10px; }
+    .hero p { font-size: 16px; opacity: 0.92; margin: 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: #fff;
+      border: 1.5px solid #EEE7D8;
+      border-radius: 22px;
+      padding: 20px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0; font-size: 14px; color: #5A6275; }
+    .links { text-align: center; margin-top: 24px; }
+    .btn {
+      display: inline-block;
+      background: #FF5E3A;
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 16px;
+      font-weight: 800;
+      text-decoration: none;
+      margin: 6px;
+    }
+    .btn.sec { background: #5B4BFF; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>🎨 그리몬 (GrimMon)</h1>
+      <p>네가 그린 그림이 살아 움직이고, 3단계로 진화해 친구와 배틀한다!</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>🖍️ 낙서 → 캐릭터 변신</h3>
+        <p>손가락으로 그리거나 종이 그림을 찍으면 3D 토이·애니·픽셀·동화 스타일 캐릭터로 탄생해요.</p>
+      </div>
+      <div class="card">
+        <h3>👑 놀이터 & 3단계 진화</h3>
+        <p>톡톡 터치하며 놀아주고 배틀하면 아기 → 성장 → 궁극 그리몬으로 진화합니다.</p>
+      </div>
+      <div class="card">
+        <h3>🏆 전국 학교 대항전</h3>
+        <p>우리 유치원·초등학교·중학교를 등록하고 친구들과 함께 전국 1등에 도전하세요!</p>
+      </div>
+    </div>
+
+    <div class="links">
+      <a class="btn" href="./privacy.html">개인정보처리방침 보기</a>
+      <a class="btn sec" href="mailto:support@grimmon.app">고객 지원 문의</a>
+    </div>
+  </div>
+</body>
+</html>

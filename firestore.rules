@@ -1,0 +1,150 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// GrimMon is a kids/junior drawing-to-monster app with anonymous/public
+// leaderboard access via the Cloud Firestore REST API (no user accounts,
+// no PII stored in Firestore).
+//
+// Collection: schools
+// Document ID: {schoolId} (string, 1..64 chars, e.g., 'sch_1' or 'sch_custom_<ms>')
+// Fields (ALL required, NO extraneous fields allowed):
+//   - name: string (required, 2..40 chars, immutable after create)
+//       School display name.
+//   - region: string (required, 1..20 chars, immutable after create)
+//       School region/city label.
+//   - level: string (required, enum: ['kindergarten', 'elementary', 'middle'], immutable after create)
+//       School education tier.
+//   - score: int (required, 0..10000000)
+//       Cumulative school leaderboard points.
+//       Create cap: <= 200. Update: non-decreasing, max +200 per request.
+//   - memberCount: int (required, 1..100000)
+//       Number of participating members in the school.
+//       Create cap: <= 5. Update: non-decreasing, max +1 per request.
+//
+// Subcollections: NONE (all subcollections and other root collections are denied).
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated (reserved for future Auth/App Check hardening)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if user owns the resource (reserved for future user-scoped data)
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify UID hasn't been tampered with on create (reserved for future user-scoped data)
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure UID field is not modified on update (reserved for future user-scoped data)
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate that all required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string type and length bounds
+    function validStringLength(value, minLen, maxLen) {
+      return value is string &&
+             value.size() >= minLen &&
+             value.size() <= maxLen;
+    }
+
+    // Validate integer type and inclusive numeric bounds
+    function validIntRange(value, minVal, maxVal) {
+      return value is int &&
+             value >= minVal &&
+             value <= maxVal;
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (CRITICAL: Called in BOTH create and update)
+    // ===============================================================
+
+    function isValidSchoolLevel(level) {
+      return level is string &&
+             level in ['kindergarten', 'elementary', 'middle'];
+    }
+
+    function isValidSchool(data) {
+      let allowedFields = ['name', 'region', 'level', 'score', 'memberCount'];
+      return hasRequiredFields(allowedFields) &&
+             hasOnlyAllowedFields(allowedFields) &&
+             validStringLength(data.name, 2, 40) &&
+             validStringLength(data.region, 1, 20) &&
+             isValidSchoolLevel(data.level) &&
+             validIntRange(data.score, 0, 10000000) &&
+             validIntRange(data.memberCount, 1, 100000);
+    }
+
+    function isValidSchoolCreate(schoolId, data) {
+      return validStringLength(schoolId, 1, 64) &&
+             isValidSchool(data) &&
+             // Anti-seeding caps for newly created schools
+             data.score <= 200 &&
+             data.memberCount <= 5;
+    }
+
+    function isValidSchoolUpdate(data, existing) {
+      return isValidSchool(data) &&
+             // Identity metadata is strictly immutable after creation
+             areImmutableFieldsUnchanged(['name', 'region', 'level']) &&
+             // Only score and memberCount may be modified
+             data.diff(existing).affectedKeys().hasOnly(['score', 'memberCount']) &&
+             // Score must be non-decreasing with a +200 per-request cap
+             existing.score is int &&
+             data.score >= existing.score &&
+             data.score <= existing.score + 200 &&
+             // Member count must be non-decreasing with a +1 per-request cap
+             existing.memberCount is int &&
+             data.memberCount >= existing.memberCount &&
+             data.memberCount <= existing.memberCount + 1;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Public national school leaderboard (contains no PII)
+    match /schools/{schoolId} {
+      allow read: if true;
+      allow create: if isValidSchoolCreate(schoolId, request.resource.data);
+      allow update: if isValidSchoolUpdate(request.resource.data, resource.data);
+      allow delete: if false;
+    }
+
+    // Default deny all other collections, documents, and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
