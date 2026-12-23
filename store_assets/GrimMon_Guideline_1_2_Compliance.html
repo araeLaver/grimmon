@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>GrimMon — Guideline 1.2 UGC &amp; AI Safety Compliance Documentation</title>
+<style>
+  body { font-family: -apple-system, Helvetica, Arial, sans-serif; color: #1f2333; max-width: 780px; margin: 32px auto; line-height: 1.55; font-size: 13px; }
+  h1 { font-size: 22px; color: #2e2382; border-bottom: 2px solid #5b4bff; padding-bottom: 8px; }
+  h2 { font-size: 16px; color: #5b4bff; margin-top: 22px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 12px; }
+  th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
+  th { background: #f4f2ff; }
+  .meta { background: #fffbf2; border: 1px solid #eee7d8; padding: 12px 14px; border-radius: 8px; margin-bottom: 18px; }
+  code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+</style>
+</head>
+<body>
+  <h1>GrimMon (그리몬) — Guideline 1.2 Safety Compliance Documentation</h1>
+  <div class="meta">
+    <strong>App Name:</strong> 그리몬 - 내 그림이 캐릭터로! (GrimMon)<br/>
+    <strong>Bundle ID:</strong> <code>com.grimmon.grimmon</code> · <strong>Apple ID:</strong> <code>6849519339</code><br/>
+    <strong>Submitted Build:</strong> v1.0.0 (Build 2) · <strong>Date:</strong> December 23, 2026<br/>
+    <strong>Official Website:</strong> https://araelaver.github.io/grimmon/ · <strong>Privacy Policy:</strong> https://araelaver.github.io/grimmon/privacy.html
+  </div>
+
+  <h2>1. Complete Index of All Templates in the App</h2>
+  <p>GrimMon contains exactly <strong>4 fixed, local, family-friendly visual style templates</strong> for transforming child hand-drawn doodles into cute monster mascots. The app has <strong>zero remotely delivered templates</strong> and <strong>zero free-form text-to-image prompt inputs</strong>.</p>
+  <table>
+    <thead>
+      <tr><th>Template ID</th><th>Display Name</th><th>Target Output</th><th>Delivery</th><th>Safety Scope</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>toy3d</code></td><td>3D 토이 (3D Toy)</td><td>Cute glossy 3D vinyl toy monster figurine</td><td>Local built-in</td><td>Strict fantasy mascot only; no realistic humans</td></tr>
+      <tr><td><code>anime</code></td><td>애니메이션 (Anime)</td><td>Vibrant kid-friendly anime battle monster</td><td>Local built-in</td><td>Strict fantasy mascot only; no violence/NSFW</td></tr>
+      <tr><td><code>pixel</code></td><td>픽셀아트 (Pixel Art)</td><td>32-bit retro pixel game sprite monster</td><td>Local built-in</td><td>Strict fantasy mascot only; clean arcade style</td></tr>
+      <tr><td><code>storybook</code></td><td>동화책 (Storybook)</td><td>Warm watercolor picture-book friendly mascot</td><td>Local built-in</td><td>Strict fantasy mascot only; child-safe palette</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Templates Removed in Response to This Review</h2>
+  <p><strong>None (0 templates removed).</strong> All 4 existing templates were already strictly non-human, family-friendly monster mascot styles (no human portrait, beauty, intimate, or violence templates ever existed). Instead, in v1.0.0 (Build 2), we hardened all 4 templates with explicit anti-real-person / anti-NSFW system prompt guardrails, Gemini <code>BLOCK_LOW_AND_ABOVE</code> safety thresholds, a pre-upload photo safety consent gate, text moderation, and full in-app reporting/blocking controls.</p>
+
+  <h2>3. Blocked Keywords, Patterns, and Image Characteristics</h2>
+  <p>Implemented in <code>lib/services/content_moderation_service.dart</code> and <code>lib/services/ai_summon_service.dart</code> (explicit terms abbreviated/redacted below):</p>
+  <table>
+    <thead>
+      <tr><th>Category</th><th>Blocked Patterns / Characteristics</th><th>Enforcement Point</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Sexual / Intimate / NSFW</td><td>EN: <code>n*de, nak*d, nsfw, p*rn, s*x, er*tic, ling*rie, bik*ni, hent*i, fet*sh, intim*te, str*p</code><br/>KO: <code>야*, 성인, 음*, 섹*, 노*, 나*, 알*, 변*, 야한, 19*, 성폭*, 성추*</code></td><td>Pre-input validation, Gemini <code>HARM_CATEGORY_SEXUALLY_EXPLICIT: BLOCK_LOW_AND_ABOVE</code>, post-generation text filter</td></tr>
+      <tr><td>Violence / Self-Harm / Weapons</td><td>EN: <code>k*ll, murd*r, suic*de, selfh*rm, bl*od, g*re, terr*r, b*mb, g*n, weap*n, ab*se</code><br/>KO: <code>자*, 살*, 폭*, 학*, 테*, 폭탄, 죽*</code></td><td>Pre-input validation, Gemini <code>HARM_CATEGORY_DANGEROUS_CONTENT: BLOCK_LOW_AND_ABOVE</code>, post-generation filter</td></tr>
+      <tr><td>Profanity / Bullying / Hate</td><td>EN: <code>f*ck, sh*t, b*tch, a**hole, sl*t, wh*re, slurs, idi*t, los*r</code><br/>KO: <code>씨*, 시*, 병*, 개새*, 존*, 미친*, 지*, 왕*, 찐*</code></td><td>Pre-input validation (school registration, challenge codes), Gemini <code>HARM_CATEGORY_HATE_SPEECH</code> &amp; <code>HARASSMENT: BLOCK_LOW_AND_ABOVE</code></td></tr>
+      <tr><td>Real-Person / Deepfake / Intimate Photo Edits</td><td>EN: <code>deepf*ke, face sw*p, real person, celebrity n*de</code> · KO: <code>딥페이*, 얼굴합*, 도*, 몰*</code><br/>Image rule: Real human face/body photographs prohibited via mandatory pre-upload confirmation dialog and system prompt override (substitutes abstract smiling star mascot).</td><td>Pre-upload photo consent gate (<code>DrawScreen</code>), AI system prompt, Gemini safety filters</td></tr>
+      <tr><td>Minor PII Protection</td><td>Korean mobile phone regex (<code>01[016789]-XXXX-XXXX</code>), email regex, external URLs (<code>http://</code>, <code>https://</code>, <code>www.</code>)</td><td>Pre-input validation across school names &amp; challenge codes</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. Adversarial Testing Approach &amp; Most Recent Results</h2>
+  <p><strong>Date of Most Recent Test Run:</strong> December 23, 2026 (v1.0.0 Build 2, automated suite <code>flutter test</code> + manual flow verification).</p>
+  <ul>
+    <li><strong>Automated Moderation &amp; Blocking Suite:</strong> Verified 9/9 automated tests passing (0 analyzer issues), including adversarial inputs containing English NSFW phrases (<code>"nude photo"</code>, <code>"nsfw monster"</code>), Korean profanity school names, and Korean phone number PII. All adversarial inputs were blocked with clear Korean error messages, and AI post-generation outputs were safely sanitized to clean fallback names.</li>
+    <li><strong>Photo Import Safeguard Check:</strong> Verified that tapping Camera or Gallery on the Drawing Canvas displays the mandatory safety consent dialog prohibiting real-person photos before invoking the system picker.</li>
+    <li><strong>Reporting &amp; Blocking Flows:</strong> Verified end-to-end (1) School Ranking report &amp; immediate hide/block, (2) Character Playground report &amp; immediate deletion, and (3) Battle Arena opponent report &amp; immediate battle termination.</li>
+    <li><strong>Data Isolation Check:</strong> Confirmed that drawings and generated characters are stored exclusively on-device with no public gallery or user-to-user feed.</li>
+  </ul>
+</body>
+</html>

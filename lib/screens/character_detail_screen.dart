@@ -106,6 +106,51 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
     );
   }
 
+  void _openReportCharacterDialog(BuildContext context, GrimCharacter c) {
+    final appState = context.read<AppState>();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text(
+          '🛡️ 부적절한 콘텐츠 신고',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
+        content: const Text(
+          '생성된 캐릭터나 문구에 부적절하거나 불편한 내용이 있나요?\n'
+          '신고하시면 즉시 도감에서 삭제하고 안전 검토 기록에 남깁니다.',
+          style: TextStyle(fontSize: 13.5, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('취소'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () async {
+              await appState.reportContent(
+                targetId: c.id,
+                targetType: 'character',
+                reason: 'objectionable_generated_content',
+              );
+              await appState.deleteCharacter(c.id);
+              if (!context.mounted) return;
+              Navigator.pop(ctx);
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('✅ 신고가 접수되었으며 해당 캐릭터를 즉시 삭제했어요.'),
+                ),
+              );
+            },
+            child: const Text('신고 및 삭제'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
@@ -136,6 +181,11 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
                 SnackBar(content: Text('${c.name}을(를) 대표 캐릭터로 정했어요! ⭐')),
               );
             },
+          ),
+          IconButton(
+            tooltip: '콘텐츠 신고 및 삭제',
+            icon: const Icon(Icons.flag_outlined, color: AppTheme.inkSub),
+            onPressed: () => _openReportCharacterDialog(context, c),
           ),
         ],
       ),

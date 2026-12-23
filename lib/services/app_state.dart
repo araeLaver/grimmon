@@ -27,6 +27,8 @@ class AppState extends ChangeNotifier {
   static const _keyLastAttendanceDate = 'grimmon_last_attendance_date_v1';
   static const _keyRewardViewsToday = 'grimmon_reward_views_today_v1';
   static const _keyRewardViewDate = 'grimmon_reward_view_date_v1';
+  static const _keyBlockedSchoolIds = 'grimmon_blocked_school_ids_v1';
+  static const _keyReportedItems = 'grimmon_reported_items_v1';
 
   SharedPreferences? _prefs;
   List<GrimCharacter> _characters = [];
@@ -44,6 +46,8 @@ class AppState extends ChangeNotifier {
   int _attendanceStreak = 0; // 0..7
   String? _lastAttendanceDate;
   int _rewardViewsToday = 0;
+  List<String> _blockedSchoolIds = [];
+  List<String> _reportedItems = [];
   bool _initialized = false;
 
   List<GrimCharacter> get characters => List.unmodifiable(_characters);
@@ -71,9 +75,13 @@ class AppState extends ChangeNotifier {
       AttendanceReward.sevenDayTable[nextAttendanceDay - 1];
   int get remainingRewardViews =>
       max(0, RewardedAdService.dailyLimit - _rewardViewsToday);
+  List<String> get blockedSchoolIds => List.unmodifiable(_blockedSchoolIds);
+  List<String> get reportedItems => List.unmodifiable(_reportedItems);
 
   List<SchoolEntry> get rankedSchools {
-    final copy = List<SchoolEntry>.from(_schools);
+    final copy = _schools
+        .where((s) => !_blockedSchoolIds.contains(s.id))
+        .toList();
     copy.sort((a, b) => b.score.compareTo(a.score));
     return copy;
   }
@@ -167,6 +175,8 @@ class AppState extends ChangeNotifier {
     _rewardViewsToday = savedRewardDate == _todayKey
         ? (_prefs!.getInt(_keyRewardViewsToday) ?? 0)
         : 0;
+    _blockedSchoolIds = _prefs!.getStringList(_keyBlockedSchoolIds) ?? [];
+    _reportedItems = _prefs!.getStringList(_keyReportedItems) ?? [];
     _initialized = true;
     notifyListeners();
   }
@@ -470,6 +480,38 @@ class AppState extends ChangeNotifier {
     if (hasFirebaseProject) {
       await syncSchoolLeaderboard();
     }
+  }
+
+  /// Blocks/hides a school entry immediately from the user's leaderboard view.
+  Future<void> blockSchool(String schoolId) async {
+    if (!_blockedSchoolIds.contains(schoolId)) {
+      _blockedSchoolIds = [..._blockedSchoolIds, schoolId];
+      if (_mySchoolId == schoolId) {
+        _mySchoolId = null;
+        await _prefs?.remove(_keyMySchoolId);
+      }
+      await _prefs?.setStringList(_keyBlockedSchoolIds, _blockedSchoolIds);
+      notifyListeners();
+    }
+  }
+
+  Future<void> clearBlockedSchools() async {
+    _blockedSchoolIds = [];
+    await _prefs?.setStringList(_keyBlockedSchoolIds, _blockedSchoolIds);
+    notifyListeners();
+  }
+
+  /// Records a user content report locally for moderation auditing.
+  Future<void> reportContent({
+    required String targetId,
+    required String targetType,
+    required String reason,
+  }) async {
+    final entry =
+        '${DateTime.now().toIso8601String()}|$targetType|$targetId|$reason';
+    _reportedItems = [..._reportedItems, entry];
+    await _prefs?.setStringList(_keyReportedItems, _reportedItems);
+    notifyListeners();
   }
 
   Future<void> _persistCharacters() async {

@@ -8,6 +8,7 @@ import 'package:grimmon/models/grim_character.dart';
 import 'package:grimmon/models/school_ranking.dart';
 import 'package:grimmon/services/app_state.dart';
 import 'package:grimmon/services/battle_engine.dart';
+import 'package:grimmon/services/content_moderation_service.dart';
 import 'package:grimmon/services/drawing_analyzer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -245,6 +246,34 @@ void main() {
       expect(await state.claimRewardedAdTickets(), isFalse);
       expect(state.remainingRewardViews, 0);
       expect(state.tickets, initialTickets + 2 + 6);
+    });
+
+    test('ContentModerationService blocks objectionable words and PII, and blockSchool hides school',
+        () async {
+      expect(ContentModerationService.isSafeText('서울하늘초등학교'), isTrue);
+      expect(ContentModerationService.isSafeText('불꽃꼬마룡'), isTrue);
+      expect(ContentModerationService.isSafeText('nude photo'), isFalse);
+      expect(ContentModerationService.isSafeText('씨발학교'), isFalse);
+      expect(ContentModerationService.isSafeText('010-1234-5678'), isFalse);
+      expect(
+        ContentModerationService.sanitizeOrFallback('nsfw monster', '별빛몬'),
+        '별빛몬',
+      );
+
+      SharedPreferences.setMockInitialValues({});
+      final state = AppState();
+      await state.init();
+
+      final targetId = state.rankedSchools.first.id;
+      await state.reportContent(
+        targetId: targetId,
+        targetType: 'school',
+        reason: 'test_report',
+      );
+      await state.blockSchool(targetId);
+
+      expect(state.reportedItems, isNotEmpty);
+      expect(state.rankedSchools.any((s) => s.id == targetId), isFalse);
     });
   });
 

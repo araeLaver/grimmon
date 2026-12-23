@@ -153,6 +153,30 @@ class _BattleScreenState extends State<BattleScreen> {
           '⚔️ 1:1 배틀 아레나',
           style: TextStyle(color: Colors.white),
         ),
+        actions: [
+          IconButton(
+            tooltip: '부적절한 상대 신고/차단',
+            icon: const Icon(Icons.flag_outlined, color: Colors.white70),
+            onPressed: () async {
+              final appState = context.read<AppState>();
+              await appState.reportContent(
+                targetId: _enemy.id,
+                targetType: 'battle_opponent',
+                reason: 'inappropriate_opponent',
+              );
+              if (!context.mounted) return;
+              _timer?.cancel();
+              Navigator.of(context).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    '✅ [${_enemy.name}] 신고 및 차단이 완료되어 배틀을 종료했어요.',
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: SafeArea(
         child: Padding(

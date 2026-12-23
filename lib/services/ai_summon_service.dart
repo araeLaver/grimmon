@@ -7,10 +7,32 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../models/drawing_stroke.dart';
 import '../models/grim_character.dart';
+import 'content_moderation_service.dart';
 import 'drawing_analyzer.dart';
 
 class AiSummonService {
   static const _uuid = Uuid();
+
+  /// Strict Gemini safety settings (BLOCK_LOW_AND_ABOVE) enforced on every
+  /// vision and image generation request for child-safe UGC compliance.
+  static const List<Map<String, String>> _strictSafetySettings = [
+    {
+      'category': 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+      'threshold': 'BLOCK_LOW_AND_ABOVE',
+    },
+    {
+      'category': 'HARM_CATEGORY_HATE_SPEECH',
+      'threshold': 'BLOCK_LOW_AND_ABOVE',
+    },
+    {
+      'category': 'HARM_CATEGORY_HARASSMENT',
+      'threshold': 'BLOCK_LOW_AND_ABOVE',
+    },
+    {
+      'category': 'HARM_CATEGORY_DANGEROUS_CONTENT',
+      'threshold': 'BLOCK_LOW_AND_ABOVE',
+    },
+  ];
 
   /// Summons a [GrimCharacter] from a drawing.
   /// If [geminiApiKey] is provided, calls Gemini 2.5 Flash vision to generate
@@ -57,8 +79,14 @@ class AiSummonService {
         final fallbackSkill = _localSkill(analysis.element, rng);
         return GrimCharacter(
           id: _uuid.v4(),
-          name: aiResult?['name'] ?? _localName(analysis.element, rng),
-          title: aiResult?['title'] ?? _localTitle(analysis.element, rng),
+          name: ContentModerationService.sanitizeOrFallback(
+            aiResult?['name'],
+            _localName(analysis.element, rng),
+          ),
+          title: ContentModerationService.sanitizeOrFallback(
+            aiResult?['title'],
+            _localTitle(analysis.element, rng),
+          ),
           element: ElementType.fromName(
               aiResult?['element'] ?? analysis.element.name),
           rarity: analysis.rarity,
@@ -66,11 +94,22 @@ class AiSummonService {
           hp: analysis.hp,
           atk: analysis.atk,
           spd: analysis.spd,
-          skillName: aiResult?['skillName'] ?? fallbackSkill.$1,
-          skillDesc: aiResult?['skillDesc'] ?? fallbackSkill.$2,
-          catchphrase:
-              aiResult?['catchphrase'] ?? _localCatchphrase(analysis.element, rng),
-          story: aiResult?['story'] ?? _localStory(analysis.element, style, rng),
+          skillName: ContentModerationService.sanitizeOrFallback(
+            aiResult?['skillName'],
+            fallbackSkill.$1,
+          ),
+          skillDesc: ContentModerationService.sanitizeOrFallback(
+            aiResult?['skillDesc'],
+            fallbackSkill.$2,
+          ),
+          catchphrase: ContentModerationService.sanitizeOrFallback(
+            aiResult?['catchphrase'],
+            _localCatchphrase(analysis.element, rng),
+          ),
+          story: ContentModerationService.sanitizeOrFallback(
+            aiResult?['story'],
+            _localStory(analysis.element, style, rng),
+          ),
           imagePath: savedImagePath,
           transformedImagePath: transformedPath,
           primaryColorValue: analysis.primaryColor.toARGB32(),
@@ -144,6 +183,7 @@ class AiSummonService {
             ],
           },
         ],
+        'safetySettings': _strictSafetySettings,
         'generationConfig': {
           'responseMimeType': 'application/json',
           'temperature': 0.9,
@@ -203,8 +243,9 @@ class AiSummonService {
           'parts': [
             {
               'text':
-                  'Transform this child drawing into a single centered game character mascot in $stylePrompt. '
-                      'Keep the exact silhouette, colors, and charming creativity of the original drawing. '
+                  'Transform this child hand-drawn doodle into a single centered, family-friendly cute fantasy game mascot in $stylePrompt. '
+                      'STRICT SAFETY RULES: Never generate realistic humans, real people, sexualized/intimate content, violence, weapons, or copyrighted characters. '
+                      'If the image appears to be a real human photograph or inappropriate content, instead generate an abstract cute smiling star mascot. '
                       'Add subtle ${element.name} elemental sparkles. No text, no watermark, clean bright background.',
             },
             {
@@ -216,6 +257,7 @@ class AiSummonService {
           ],
         },
       ],
+      'safetySettings': _strictSafetySettings,
       'generationConfig': {
         'responseModalities': ['IMAGE'],
       },

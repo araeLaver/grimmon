@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/grim_character.dart';
 import '../services/app_state.dart';
+import '../services/content_moderation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/animated_character_widget.dart';
 import 'battle_screen.dart';
@@ -59,6 +60,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
               if (friendChar == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('올바른 도전 코드가 아니에요! 다시 확인해 주세요.')),
+                );
+                return;
+              }
+              final safetyError = ContentModerationService.validateText(
+                '${friendChar.name} ${friendChar.title} ${friendChar.catchphrase}',
+              );
+              if (safetyError != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: const Color(0xFFD63031),
+                    content: Text('🛡️ 안전 필터 차단: $safetyError'),
+                  ),
                 );
                 return;
               }

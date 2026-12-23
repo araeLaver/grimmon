@@ -81,6 +81,34 @@ class _DrawScreenState extends State<DrawScreen> {
   }
 
   Future<void> _pickPaperDrawing(ImageSource source) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text(
+          '🛡️ 안전한 그림 업로드 안내',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
+        content: const Text(
+          '종이에 그린 손그림·낙서만 업로드해 주세요!\n\n'
+          '• 실제 사람 얼굴·신체 사진이나 부적절한 이미지는 사용할 수 없으며 안전 필터에 의해 차단됩니다.\n'
+          '• 선택한 그림은 기기 내에서 안전하게 처리됩니다.',
+          style: TextStyle(fontSize: 13.5, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('취소'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('손그림 선택하기'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     try {
       final picker = ImagePicker();
       final xFile = await picker.pickImage(

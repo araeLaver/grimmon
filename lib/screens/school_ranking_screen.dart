@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/school_ranking.dart';
 import '../services/app_state.dart';
+import '../services/content_moderation_service.dart';
 import '../theme/app_theme.dart';
 
 class SchoolRankingScreen extends StatefulWidget {
@@ -102,6 +103,21 @@ class _SchoolRankingScreenState extends State<SchoolRankingScreen> {
                       );
                       return;
                     }
+                    final nameError = ContentModerationService.validateText(
+                      nameController.text,
+                    );
+                    final regionError = ContentModerationService.validateText(
+                      regionController.text,
+                    );
+                    if (nameError != null || regionError != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          backgroundColor: const Color(0xFFD63031),
+                          content: Text(nameError ?? regionError!),
+                        ),
+                      );
+                      return;
+                    }
                     final created = await context
                         .read<AppState>()
                         .registerAndJoinSchool(
@@ -138,6 +154,79 @@ class _SchoolRankingScreenState extends State<SchoolRankingScreen> {
       ),
     );
     await appState.recordShareAction();
+  }
+
+  void _openSchoolSafetyMenu(BuildContext context, SchoolEntry school) {
+    final appState = context.read<AppState>();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.bg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '🛡️ ${school.name} 안전 관리',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ListTile(
+                leading: const Icon(Icons.flag_rounded, color: Colors.orange),
+                title: const Text(
+                  '부적절한 학교명 신고하기',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: const Text('욕설·사칭·불쾌한 이름을 신고하고 즉시 숨깁니다.'),
+                onTap: () async {
+                  await appState.reportContent(
+                    targetId: school.id,
+                    targetType: 'school',
+                    reason: 'inappropriate_school_name',
+                  );
+                  await appState.blockSchool(school.id);
+                  if (!context.mounted) return;
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '✅ 신고가 접수되었으며 [${school.name}]을(를) 목록에서 숨겼어요.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.block_rounded, color: Colors.red),
+                title: const Text(
+                  '이 학교 숨기기 (차단)',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: const Text('내 랭킹 화면에서 더 이상 표시하지 않습니다.'),
+                onTap: () async {
+                  await appState.blockSchool(school.id);
+                  if (!context.mounted) return;
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('🚫 [${school.name}]을(를) 차단(숨김) 처리했어요.'),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -506,6 +595,16 @@ class _SchoolRankingScreenState extends State<SchoolRankingScreen> {
                                 ),
                               ),
                           ],
+                        ),
+                        IconButton(
+                          tooltip: '신고 및 차단',
+                          icon: const Icon(
+                            Icons.more_vert_rounded,
+                            size: 20,
+                            color: AppTheme.inkSub,
+                          ),
+                          onPressed: () =>
+                              _openSchoolSafetyMenu(context, school),
                         ),
                       ],
                     ),
